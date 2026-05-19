@@ -1,0 +1,10 @@
+{
+    "pythonVersion": "3.14",
+    "pythonPlatform": "Windows",
+    "pythonPath": "C:\\python314\\python.exe",
+    "extraPaths": [
+        "C:\\Users\\Nour\\AppData\\Roaming\\Python\\Python314\\site-packages"
+    ],
+    "reportMissingImports": "none",
+    "reportMissingModuleSource": "none"
+}

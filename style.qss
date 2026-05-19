@@ -1,0 +1,442 @@
+
+* {
+    font-family: "Tahoma", "Segoe UI", sans-serif;
+    font-size: 9pt;
+    color: #1a3000;
+}
+
+QMainWindow, QDialog, QWidget#root {
+    background: #b8cc90;
+}
+
+/* ── Fenêtre sans bord ───────────────────────── */
+QWidget#titlebar {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 #8aaa5c, stop:1 #b8cc90);
+    border-bottom: 1px solid #5a7a2c;
+    min-height: 24px;
+    max-height: 24px;
+}
+QWidget#titlebar QLabel {
+    color: #1a3000;
+    font-weight: bold;
+    font-size: 9pt;
+    padding-left: 4px;
+}
+QWidget#titlebar QPushButton {
+    background: transparent;
+    border: none;
+    color: #1a3000;
+    font-weight: bold;
+    min-width: 18px;
+    max-width: 18px;
+    min-height: 18px;
+    max-height: 18px;
+    padding: 0;
+}
+QWidget#titlebar QPushButton:hover {
+    background: #d8eea8;
+    border-radius: 2px;
+}
+QPushButton#btn_close:hover { background: #ff6644; color: white; }
+
+/* ── Barre menus ─────────────────────────────── */
+QWidget#menubar {
+    background: #c4d89c;
+    border-bottom: 1px solid #5a7a2c;
+    min-height: 20px;
+    max-height: 20px;
+}
+QWidget#menubar QLabel {
+    color: #1a3000;
+    padding: 2px 5px;
+    font-size: 8pt;
+}
+QWidget#menubar QLabel:hover {
+    background: #a4c070;
+    border-radius: 2px;
+}
+
+/* ── Zone profil ─────────────────────────────── */
+QWidget#profile_bar {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 #c4d89c, stop:1 #b8cc90);
+    border-bottom: 1px solid #5a7a2c;
+    min-height: 48px;
+    max-height: 48px;
+}
+QLabel#profile_name {
+    font-weight: bold;
+    font-size: 10pt;
+    color: #1a3000;
+}
+QLabel#profile_status {
+    color: #3c5a10;
+    font-size: 7pt;
+}
+
+/* ── Sidebar ─────────────────────────────────── */
+QWidget#sidebar {
+    background: #a4b880;
+    border-right: 1px solid #5a7a2c;
+    min-width: 30px;
+    max-width: 30px;
+}
+QWidget#sidebar QPushButton {
+    background: transparent;
+    border: none;
+    font-size: 14pt;
+    padding: 4px 0;
+    min-width: 30px;
+}
+QWidget#sidebar QPushButton:hover {
+    background: #d8eea8;
+}
+
+/* ── Zone formulaire ─────────────────────────── */
+QWidget#form_area {
+    background: #ffffff;
+    border: 1px solid #5a7a2c;
+}
+QLabel#form_title {
+    font-weight: bold;
+    font-size: 11pt;
+    color: #1a3000;
+    padding-bottom: 2px;
+}
+QFrame#separator {
+    background: #5a7a2c;
+    max-height: 1px;
+    min-height: 1px;
+}
+QLabel#field_label {
+    color: #587020;
+    font-size: 7pt;
+    margin-top: 4px;
+}
+
+/* ── Champs de saisie ────────────────────────── */
+QLineEdit {
+    background: #f0f6e4;
+    border: 1px solid #90b860;
+    border-radius: 2px;
+    padding: 4px 6px;
+    color: #1a3000;
+    selection-background-color: #6aaa30;
+}
+QLineEdit:focus {
+    border: 1px solid #3a8000;
+    background: #f8fcee;
+}
+QLineEdit:disabled {
+    background: #e8e8e8;
+    color: #aaa;
+    border-color: #ccc;
+}
+
+/* ── Bouton GO / principal ───────────────────── */
+QPushButton#btn_go {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 #d8eeb0, stop:1 #b8cc90);
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    font-weight: bold;
+    padding: 3px 10px;
+    min-width: 36px;
+}
+QPushButton#btn_go:hover {
+    background: #c8e088;
+}
+QPushButton#btn_go:pressed {
+    background: #8aaa5c;
+}
+
+/* ── Barre du bas ────────────────────────────── */
+QWidget#bottombar {
+    background: #c4d89c;
+    border-top: 1px solid #5a7a2c;
+    min-height: 28px;
+    max-height: 28px;
+}
+QWidget#search_box {
+    background: white;
+    border: 1px solid #90b860;
+    border-radius: 2px;
+}
+QLabel#search_text {
+    color: #587020;
+    font-size: 8pt;
+    padding: 0 4px;
+}
+
+/* ── Lien bascule ────────────────────────────── */
+QPushButton#btn_toggle {
+    background: transparent;
+    border: none;
+    color: #3388aa;
+    text-decoration: underline;
+    font-size: 8pt;
+    padding: 0;
+    text-align: right;
+}
+QPushButton#btn_toggle:hover { color: #2266aa; }
+
+/* ── Avatar pick ─────────────────────────────── */
+QPushButton#btn_avatar_pick {
+    background: #c4d89c;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    font-size: 10pt;
+    padding: 2px 5px;
+}
+QPushButton#btn_avatar_pick:hover { background: #d8eea8; }
+
+/* ═══════════════════════════════════════════════
+   FENÊTRE PRINCIPALE
+   ═══════════════════════════════════════════════ */
+
+/* ── Barre d'outils ──────────────────────────── */
+QWidget#tool_bar {
+    background: #b8cc90;
+    border-bottom: 1px solid #5a7a2c;
+    min-height: 30px;
+    max-height: 30px;
+}
+
+QToolButton#tool_btn {
+    background: #b0c870;
+    border: 1px solid #5a7a2c;
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-size: 8pt;
+    color: #1a3000;
+}
+QToolButton#tool_btn:hover   { background: #d0e490; }
+QToolButton#tool_btn:pressed { background: #7a9840; }
+
+QToolButton#tool_btn_export {
+    background: #90ae60;
+    border: 1px solid #3a5820;
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-size: 8pt;
+    color: #0a2400;
+    font-weight: bold;
+}
+QToolButton#tool_btn_export:hover   { background: #b0ce80; }
+QToolButton#tool_btn_export:pressed { background: #608030; }
+
+QLabel#mode_indicator {
+    background: #fff8cc;
+    border: 1px solid #ccaa00;
+    border-radius: 3px;
+    color: #886600;
+    font-size: 8pt;
+    padding: 2px 6px;
+}
+
+/* ── QDialog styling ─────────────────────────── */
+QDialog {
+    background: #c4d89c;
+}
+QDialog QLabel {
+    color: #1a3000;
+}
+QDialog QSpinBox {
+    background: #f0f6e4;
+    border: 1px solid #90b860;
+    border-radius: 2px;
+    padding: 3px 6px;
+    color: #1a3000;
+}
+QDialog QSpinBox:focus {
+    border-color: #3a8000;
+}
+QDialog QRadioButton {
+    color: #1a3000;
+    spacing: 6px;
+    padding: 3px 0;
+}
+QDialog QRadioButton::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #5a7a2c;
+    border-radius: 6px;
+    background: #f0f6e4;
+}
+QDialog QRadioButton::indicator:checked {
+    background: #3a8000;
+    border-color: #1a3000;
+}
+QDialog QCheckBox {
+    color: #1a3000;
+    spacing: 6px;
+    padding: 3px 0;
+}
+QDialog QCheckBox::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    background: #f0f6e4;
+}
+QDialog QCheckBox::indicator:checked {
+    background: #3a8000;
+    border-color: #1a3000;
+}
+QDialogButtonBox QPushButton {
+    background: #b8cc90;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    padding: 4px 16px;
+    min-width: 60px;
+    color: #1a3000;
+}
+QDialogButtonBox QPushButton:hover   { background: #d8eea8; }
+QDialogButtonBox QPushButton:pressed { background: #8aaa5c; }
+
+/* ── Topbar principale ───────────────────────── */
+QWidget#main_topbar {
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1,
+        stop:0 #8aaa5c, stop:1 #b8cc90);
+    border-bottom: 1px solid #5a7a2c;
+    min-height: 34px;
+    max-height: 34px;
+}
+QWidget#main_topbar QLabel {
+    font-weight: bold;
+    font-size: 10pt;
+    color: #1a3000;
+    padding-left: 6px;
+}
+QWidget#main_topbar QPushButton {
+    background: #c4d89c;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    padding: 3px 8px;
+    font-size: 8pt;
+    color: #1a3000;
+    margin: 4px 2px;
+}
+QWidget#main_topbar QPushButton:hover { background: #d8eea8; }
+
+/* ── Panneau projets ─────────────────────────── */
+QWidget#projects_panel {
+    background: #c4d89c;
+    border-right: 1px solid #5a7a2c;
+    min-width: 155px;
+    max-width: 155px;
+}
+QLabel#projects_title {
+    font-weight: bold;
+    font-size: 8pt;
+    color: #1a3000;
+    padding: 4px;
+    background: #b8cc90;
+    border-bottom: 1px solid #5a7a2c;
+}
+QWidget#project_card {
+    background: #dcecc0;
+    border: 1px solid #90b860;
+    border-radius: 2px;
+    margin: 2px 4px;
+}
+QWidget#project_card QLabel {
+    font-size: 8pt;
+    padding: 2px 4px;
+}
+QPushButton#btn_load_proj {
+    background: #b8cc90;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    font-size: 8pt;
+    padding: 2px 4px;
+}
+QPushButton#btn_load_proj:hover { background: #d8eea8; }
+QPushButton#btn_del_proj {
+    background: #b8cc90;
+    border: 1px solid #cc6644;
+    border-radius: 2px;
+    color: #aa2200;
+    font-size: 8pt;
+    padding: 2px 4px;
+}
+QPushButton#btn_del_proj:hover { background: #ffddcc; }
+
+/* ── Canvas / scrollarea ─────────────────────── */
+QScrollArea {
+    background: white;
+    border: 1px solid #5a7a2c;
+}
+QScrollBar:vertical, QScrollBar:horizontal {
+    background: #c4d89c;
+    width: 12px;
+    height: 12px;
+}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background: #5a7a2c;
+    border-radius: 4px;
+    min-height: 20px;
+}
+QScrollBar::add-line, QScrollBar::sub-line { background: none; }
+
+/* ── Barre de contrôles ──────────────────────── */
+QWidget#ctrl_bar {
+    background: #a4b880;
+    border-top: 1px solid #5a7a2c;
+    min-height: 60px;
+    max-height: 60px;
+}
+QSlider::groove:horizontal {
+    height: 4px;
+    background: #5a7a2c;
+    border-radius: 2px;
+}
+QSlider::handle:horizontal {
+    background: #3c5a10;
+    border: 1px solid #1a3000;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    margin: -4px 0;
+}
+QLabel#slider_label {
+    color: #1a3000;
+    font-size: 7pt;
+}
+QPushButton#btn_grille {
+    background: #c4d89c;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    padding: 4px 10px;
+    font-size: 8pt;
+    color: #1a3000;
+}
+QPushButton#btn_grille:hover   { background: #d8eea8; }
+QPushButton#btn_grille:checked { background: #8ac030; border-color: #3c5a10; }
+
+/* ── MessageBox ──────────────────────────────── */
+QMessageBox {
+    background: #c4d89c;
+}
+QMessageBox QPushButton {
+    background: #b8cc90;
+    border: 1px solid #5a7a2c;
+    border-radius: 2px;
+    padding: 4px 14px;
+    min-width: 60px;
+}
+QMessageBox QPushButton:hover { background: #d8eea8; }
+
+/* ── InputDialog ─────────────────────────────── */
+QInputDialog {
+    background: #c4d89c;
+}
+QInputDialog QLineEdit {
+    background: #f0f6e4;
+    border: 1px solid #90b860;
+}

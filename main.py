@@ -6,15 +6,21 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton,
     QSlider, QScrollArea, QHBoxLayout, QVBoxLayout, QGridLayout,
     QInputDialog, QFileDialog, QMessageBox, QDialog, QDialogButtonBox,
-    QSpinBox, QColorDialog, QCheckBox, QMenu, QRadioButton, QButtonGroup,
-    QLineEdit, QComboBox, QTextEdit, QFormLayout, QToolBar, QStatusBar
+    QSpinBox, QColorDialog, QRadioButton, QButtonGroup,
+    QLineEdit, QComboBox, QTextEdit, QFormLayout, QStatusBar
 )
 from PyQt6.QtCore import Qt, QSize, pyqtSignal
-from PyQt6.QtGui import QPixmap, QImage, QPainter, QColor, QPen, QFont, QAction
+from PyQt6.QtGui import QPixmap, QImage, QPainter, QColor, QPen, QIcon
+
+_ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+def _icon(name: str) -> QIcon:
+    path = os.path.join(_ASSETS, name)
+    return QIcon(path) if os.path.exists(path) else QIcon()
 
 from PIL import Image as PILImage
 from login import AuthWindow
-from db import get_projects, save_project, delete_project, get_user
+from db import get_projects, save_project, delete_project
 from pixknit import publier_patron
 
 try:
@@ -119,26 +125,6 @@ class RotateDialog(QDialog):
         return self.TRANSFORMS[self._choice][1](img)
 
 
-class ExportDialog(QDialog):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Exporter le patron")
-        lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Choisissez les formats :"))
-        self.chk_png_grid   = QCheckBox("PNG avec grille")
-        self.chk_png_nogrid = QCheckBox("PNG sans grille")
-        self.chk_json       = QCheckBox("JSON (couleurs)")
-        self.chk_png_nogrid.setChecked(True)
-        for chk in [self.chk_png_grid, self.chk_png_nogrid, self.chk_json]:
-            lay.addWidget(chk)
-        btns = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok |
-            QDialogButtonBox.StandardButton.Cancel)
-        btns.accepted.connect(self.accept)
-        btns.rejected.connect(self.reject)
-        lay.addWidget(btns)
-
-
 class PublierDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -175,18 +161,6 @@ class PublierDialog(QDialog):
         form.addRow("Tags :", self.inp_tags)
         lay.addLayout(form)
 
-        lay.addWidget(QLabel("— Connexion pixknit —"))
-        form2 = QFormLayout()
-        self.inp_pseudo = QLineEdit()
-        self.inp_pseudo.setPlaceholderText("Pseudo pixknit")
-        form2.addRow("Pseudo :", self.inp_pseudo)
-
-        self.inp_mdp = QLineEdit()
-        self.inp_mdp.setEchoMode(QLineEdit.EchoMode.Password)
-        self.inp_mdp.setPlaceholderText("Mot de passe")
-        form2.addRow("Mot de passe :", self.inp_mdp)
-        lay.addLayout(form2)
-
         btns = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok |
             QDialogButtonBox.StandardButton.Cancel)
@@ -202,8 +176,6 @@ class PublierDialog(QDialog):
             "niveau":      self.cmb_niveau.currentText(),
             "duree":       self.inp_duree.text().strip() or "≈ 1 h",
             "tags":        self.inp_tags.text().strip(),
-            "pseudo":      self.inp_pseudo.text().strip(),
-            "password":    self.inp_mdp.text(),
         }
 
 
@@ -219,6 +191,7 @@ class ImageCanvas(QLabel):
         self._nb_px    = 10
         self._taille   = 10
         self._ratio    = 1.0
+        self._zoom     = 1.0
         self._base_pix: QPixmap | None = None
         self._mode     = "normal"
         self._overrides: dict[tuple[int, int], str] = {}
@@ -234,6 +207,13 @@ class ImageCanvas(QLabel):
     def toggle_grille(self, on: bool):
         self._grille = on
         self._redraw()
+
+    def set_zoom(self, zoom: float):
+        self._zoom = max(0.1, zoom)
+        self._redraw()
+
+    def get_zoom(self) -> float:
+        return self._zoom
 
     def set_mode(self, mode: str):
         self._mode = mode
@@ -254,9 +234,8 @@ class ImageCanvas(QLabel):
     def mousePressEvent(self, ev):
         if ev is None or self._mode != "color_pick" or self._base_pix is None:
             return
-        col = int(ev.position().x()) // self._taille
-        row = int(ev.position().y()) // self._taille
-        # Échantillonne au centre du pixel pour éviter les bords
+        col = int(ev.position().x() / self._zoom) // self._taille
+        row = int(ev.position().y() / self._zoom) // self._taille
         cx  = col * self._taille + self._taille // 2
         cy  = row * self._taille + self._taille // 2
         img = self._base_pix.toImage()
@@ -288,6 +267,11 @@ class ImageCanvas(QLabel):
                                  self._nb_px * self._taille, j * self._taille)
 
         painter.end()
+        if self._zoom != 1.0:
+            new_w = int(pix.width() * self._zoom)
+            new_h = int(pix.height() * self._zoom)
+            pix = pix.scaled(new_w, new_h, Qt.AspectRatioMode.KeepAspectRatio,
+                             Qt.TransformationMode.FastTransformation)
         self.setPixmap(pix)
         self.resize(pix.size())
 
@@ -300,8 +284,9 @@ class MainWindow(QMainWindow):
         self._img: PILImage.Image | None = None
         self._img_path: str | None       = None
 
-        self.setWindowTitle(f"KNIT2CODE — {username}")
-        self.setMinimumSize(700, 500)
+        self.setWindowTitle(f"Pixnit — éditeur de patrons pixel — {username}")
+        self.setWindowIcon(_icon("logo.svg"))
+        self.setMinimumSize(900, 600)
 
         self._build_menus()
         self._build_toolbar()
@@ -326,57 +311,236 @@ class MainWindow(QMainWindow):
         m_edit.addAction("Changer couleur",        self._tool_color_start)
         m_edit.addAction("Réinitialiser couleurs", self._tool_color_reset)
 
-        m_export = mb.addMenu("Export")
-        m_export.addAction("Exporter le patron",   self._tool_export)
-        m_export.addAction("Publier sur pixknit",  self._tool_publier)
-
-        mb.addAction("Mes projets", self._show_projects_dialog)
+        mb.addAction("Publier sur pixknit", self._tool_publier)
+        mb.addAction("Mes projets",         self._show_projects_dialog)
 
     def _build_toolbar(self):
-        tb = QToolBar("Outils")
-        tb.setIconSize(QSize(16, 16))
-        self.addToolBar(tb)
-
-        tb.addAction("📂 Ouvrir",      self._open_image)
-        tb.addAction("✂ Rogner",       self._tool_crop)
-        tb.addAction("↻ Pivoter",      self._tool_rotate)
-        tb.addAction("🎨 Couleur",     self._tool_color_start)
-        tb.addSeparator()
-        tb.addAction("💾 Sauvegarder", self._save_project)
-        tb.addAction("📤 Exporter",    self._tool_export)
-        tb.addAction("🌐 Publier",     self._tool_publier)
-        tb.addSeparator()
-
-        tb.addWidget(QLabel(" Pixels :"))
         self._slider_px = QSlider(Qt.Orientation.Horizontal)
         self._slider_px.setRange(5, 200)
         self._slider_px.setValue(10)
-        self._slider_px.setFixedWidth(120)
         self._slider_px.valueChanged.connect(self._on_sliders)
-        tb.addWidget(self._slider_px)
 
-        tb.addWidget(QLabel(" Taille :"))
         self._slider_sz = QSlider(Qt.Orientation.Horizontal)
         self._slider_sz.setRange(2, 50)
         self._slider_sz.setValue(10)
-        self._slider_sz.setFixedWidth(100)
         self._slider_sz.valueChanged.connect(self._on_sliders)
-        tb.addWidget(self._slider_sz)
 
-        tb.addSeparator()
-        self._chk_grille = QCheckBox("Grille")
-        self._chk_grille.toggled.connect(lambda on: self._canvas.toggle_grille(on))
-        tb.addWidget(self._chk_grille)
+        self._slider_zoom = QSlider(Qt.Orientation.Horizontal)
+        self._slider_zoom.setRange(25, 400)
+        self._slider_zoom.setValue(100)
+        self._slider_zoom.valueChanged.connect(self._on_zoom)
+
+        self._lbl_zoom = QLabel("100%")
+        self._lbl_zoom.setObjectName("app_canvas_label")
 
     def _build_central(self):
         self._canvas = ImageCanvas()
-        self._canvas.setText("Ouvrez une image  (Fichier → Ouvrir image)")
         self._canvas.color_picked.connect(self._on_color_picked)
 
+        central = QWidget()
+        central.setObjectName("root")
+        main_lay = QHBoxLayout(central)
+        main_lay.setContentsMargins(0, 0, 0, 0)
+        main_lay.setSpacing(0)
+
+        main_lay.addWidget(self._build_left_panel())
+        main_lay.addWidget(self._build_canvas_area(), stretch=1)
+        main_lay.addWidget(self._build_right_panel())
+
+        self.setCentralWidget(central)
+
+    def _build_left_panel(self) -> QWidget:
+        panel = QWidget()
+        panel.setObjectName("app_panel")
+        panel.setFixedWidth(200)
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(16, 18, 16, 16)
+        lay.setSpacing(8)
+
+        lbl = QLabel("OUTILS")
+        lbl.setObjectName("app_panel_title")
+        lay.addWidget(lbl)
+
+        first_btn: QPushButton | None = None
+        for label, callback, icon_name in [
+            ("Crayon",   self._tool_color_start, "file.jpg"),
+            ("Rogner",   self._tool_crop,        "scissor.jpg"),
+            ("Pivoter",  self._tool_rotate,      "staricon.jpg"),
+            ("Annuler",  self._tool_color_reset, "heartkniticon.png"),
+        ]:
+            btn = QPushButton(f"  {label}")
+            btn.setObjectName("app_tool_btn")
+            btn.setIcon(_icon(icon_name))
+            btn.setIconSize(QSize(22, 22))
+            btn.setCheckable(True)
+            btn.clicked.connect(callback)
+            lay.addWidget(btn)
+            if first_btn is None:
+                first_btn = btn
+        if first_btn:
+            first_btn.setChecked(True)
+
+        lbl2 = QLabel("GRILLE")
+        lbl2.setObjectName("app_panel_title")
+        lbl2.setStyleSheet("margin-top: 12px;")
+        lay.addWidget(lbl2)
+
+        btn_grille = QPushButton("  Afficher grille")
+        btn_grille.setObjectName("app_tool_btn")
+        btn_grille.setIcon(_icon("iconyarn.jpg"))
+        btn_grille.setIconSize(QSize(22, 22))
+        btn_grille.setCheckable(True)
+        btn_grille.toggled.connect(lambda on: self._canvas.toggle_grille(on))
+        lay.addWidget(btn_grille)
+
+        self._lbl_grid_info = QPushButton("10 × 10 px")
+        self._lbl_grid_info.setObjectName("app_tool_btn")
+        self._lbl_grid_info.setEnabled(False)
+        lay.addWidget(self._lbl_grid_info)
+
+        lay.addStretch()
+        return panel
+
+    def _build_canvas_area(self) -> QWidget:
+        wrap = QWidget()
+        wrap.setObjectName("app_canvas_wrap")
+        v = QVBoxLayout(wrap)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(8)
+
         scroll = QScrollArea()
+        scroll.setObjectName("app_canvas_area")
         scroll.setWidget(self._canvas)
         scroll.setWidgetResizable(False)
-        self.setCentralWidget(scroll)
+        scroll.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(scroll, stretch=1)
+
+        self._canvas_info = QLabel("pixel — × — — zoom 100%")
+        self._canvas_info.setObjectName("app_canvas_label")
+        self._canvas_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(self._canvas_info)
+
+        ctrl = QWidget()
+        ctrl.setObjectName("ctrl_bar")
+        cl = QHBoxLayout(ctrl)
+        cl.setContentsMargins(20, 8, 20, 12)
+        cl.setSpacing(10)
+        for label, slider in [
+            ("PIXELS", self._slider_px),
+            ("TAILLE", self._slider_sz),
+            ("ZOOM",   self._slider_zoom),
+        ]:
+            lab = QLabel(label)
+            lab.setObjectName("slider_label")
+            cl.addWidget(lab)
+            slider.setFixedWidth(110)
+            cl.addWidget(slider)
+        cl.addWidget(self._lbl_zoom)
+        cl.addStretch()
+        v.addWidget(ctrl)
+        return wrap
+
+    def _build_right_panel(self) -> QWidget:
+        panel = QWidget()
+        panel.setObjectName("app_panel")
+        panel.setFixedWidth(240)
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(16, 18, 16, 16)
+        lay.setSpacing(8)
+
+        lbl = QLabel("COULEURS")
+        lbl.setObjectName("app_panel_title")
+        lay.addWidget(lbl)
+
+        palette = QWidget()
+        grid = QGridLayout(palette)
+        grid.setContentsMargins(0, 4, 0, 4)
+        grid.setSpacing(8)
+        colors = ["#c8f062", "#f5f5f5", "#e05c3a", "#4a90d9",
+                  "#f5c842", "#7b4f2e", "#a8d8a8", "#1c1c1c"]
+        self._current_color = colors[0]
+        self._swatches: list[tuple[QPushButton, str]] = []
+        for i, c in enumerate(colors):
+            sw = QPushButton()
+            sw.setObjectName("app_color_swatch")
+            sw.setFixedSize(32, 32)
+            sw.setStyleSheet(self._swatch_css(c, c == self._current_color))
+            sw.clicked.connect(lambda _, color=c: self._select_color(color))
+            grid.addWidget(sw, i // 4, i % 4)
+            self._swatches.append((sw, c))
+        lay.addWidget(palette)
+
+        lbl2 = QLabel("EXPORT")
+        lbl2.setObjectName("app_panel_title")
+        lbl2.setStyleSheet("margin-top: 14px;")
+        lay.addWidget(lbl2)
+
+        for label, kind, icon_name in [
+            ("PNG avec grille", "png_grid",   "laptopicon.jpg"),
+            ("PNG sans grille", "png_nogrid", "laptopicon.jpg"),
+            ("JSON patron",     "json",       "file.jpg"),
+        ]:
+            btn = QPushButton(f"  {label}")
+            btn.setObjectName("app_tool_btn")
+            btn.setIcon(_icon(icon_name))
+            btn.setIconSize(QSize(20, 20))
+            btn.clicked.connect(lambda _, k=kind: self._quick_export(k))
+            lay.addWidget(btn)
+
+        btn_pub = QPushButton("  Publier sur pixknit")
+        btn_pub.setObjectName("app_publish_btn")
+        btn_pub.setIcon(_icon("logo.svg"))
+        btn_pub.setIconSize(QSize(22, 22))
+        btn_pub.clicked.connect(self._tool_publier)
+        lay.addWidget(btn_pub)
+
+        lay.addStretch()
+        return panel
+
+    @staticmethod
+    def _swatch_css(color: str, active: bool) -> str:
+        border = "#ffffff" if active else "transparent"
+        return (f"background:{color}; border-radius:8px;"
+                f" border:2px solid {border};")
+
+    def _select_color(self, color: str):
+        self._current_color = color
+        for sw, c in self._swatches:
+            sw.setStyleSheet(self._swatch_css(c, c == color))
+        self._tool_color_start()
+
+    def _quick_export(self, kind: str):
+        if not self._require_image():
+            return
+        folder = QFileDialog.getExistingDirectory(self, "Choisir le dossier")
+        if not folder:
+            return
+        nb, sz = self._slider_px.value(), self._slider_sz.value()
+        base = os.path.splitext(os.path.basename(self._img_path or "patron"))[0]
+        assert self._img is not None
+
+        if kind == "png_nogrid":
+            img = self._apply_overrides(pixeliser(self._img, nb, sz), sz)
+            img.save(os.path.join(folder, f"{base}_patron.png"))
+        elif kind == "png_grid":
+            img    = self._apply_overrides(pixeliser(self._img, nb, sz), sz)
+            pixmap = pil_to_qpixmap(img)
+            h_r    = max(1, int(nb / (self._img.width / self._img.height)))
+            p      = QPainter(pixmap)
+            p.setPen(QPen(QColor("#ff4444"), 1))
+            for i in range(nb + 1):
+                p.drawLine(i * sz, 0, i * sz, h_r * sz)
+            for j in range(h_r + 1):
+                p.drawLine(0, j * sz, nb * sz, j * sz)
+            p.end()
+            pixmap.save(os.path.join(folder, f"{base}_patron_grille.png"))
+        elif kind == "json":
+            grid = self._build_grid(nb, sz)
+            with open(os.path.join(folder, f"{base}_patron.json"),
+                      "w", encoding="utf-8") as f:
+                json.dump({"couleurs": grid, "largeur": nb,
+                           "hauteur": len(grid), "taille": sz}, f, indent=2)
+        QMessageBox.information(self, "Export", f"Patron exporté dans :\n{folder}")
 
     def _build_statusbar(self):
         self._status = QStatusBar()
@@ -407,9 +571,20 @@ class MainWindow(QMainWindow):
         sz  = self._slider_sz.value()
         pix = pixeliser(self._img, nb, sz)
         self._canvas.set_image(pix, nb, sz)
+        h_r = max(1, int(nb / (self._img.width / self._img.height)))
+        zoom = self._slider_zoom.value()
+        if hasattr(self, "_canvas_info"):
+            self._canvas_info.setText(f"pixel {nb} × {h_r} — zoom {zoom}%")
+        if hasattr(self, "_lbl_grid_info"):
+            self._lbl_grid_info.setText(f"{nb} × {h_r} px")
 
     def _on_sliders(self):
         self._update_canvas()
+
+    def _on_zoom(self, value: int):
+        zoom = value / 100.0
+        self._canvas.set_zoom(zoom)
+        self._lbl_zoom.setText(f"{value}%")
 
     def _open_image(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -528,58 +703,19 @@ class MainWindow(QMainWindow):
         self._status.showMessage("Mode couleur actif — cliquez sur un pixel")
 
     def _on_color_picked(self, col: int, row: int, hex_color: str):
-        color = QColorDialog.getColor(QColor(hex_color), self,
-                                      "Choisir la nouvelle couleur")
-        self._canvas.set_mode("normal")
+        color = getattr(self, "_current_color", None)
+        if not color:
+            picked = QColorDialog.getColor(QColor(hex_color), self,
+                                           "Choisir la couleur")
+            if not picked.isValid():
+                self._canvas.set_mode("normal")
+                return
+            color = picked.name()
+        self._canvas.set_override(col, row, color)
         self._refresh_projects()
-        if color.isValid():
-            self._canvas.set_override(col, row, color.name())
 
     def _tool_color_reset(self):
         self._canvas.clear_overrides()
-
-    def _tool_export(self):
-        if not self._require_image():
-            return
-        dlg = ExportDialog(self)
-        if dlg.exec() != QDialog.DialogCode.Accepted:
-            return
-        folder = QFileDialog.getExistingDirectory(self, "Choisir le dossier")
-        if not folder:
-            return
-
-        nb   = self._slider_px.value()
-        sz   = self._slider_sz.value()
-        base = os.path.splitext(os.path.basename(self._img_path or "patron"))[0]
-        assert self._img is not None
-
-        if dlg.chk_png_nogrid.isChecked():
-            img = self._apply_overrides(pixeliser(self._img, nb, sz), sz)
-            img.save(os.path.join(folder, f"{base}_patron.png"))
-
-        if dlg.chk_png_grid.isChecked():
-            img     = self._apply_overrides(pixeliser(self._img, nb, sz), sz)
-            pixmap  = pil_to_qpixmap(img)
-            h_r     = max(1, int(nb / (self._img.width / self._img.height)))
-            painter = QPainter(pixmap)
-            pen     = QPen(QColor("#ff4444"))
-            pen.setWidth(1)
-            painter.setPen(pen)
-            for i in range(nb + 1):
-                painter.drawLine(i * sz, 0, i * sz, h_r * sz)
-            for j in range(h_r + 1):
-                painter.drawLine(0, j * sz, nb * sz, j * sz)
-            painter.end()
-            pixmap.save(os.path.join(folder, f"{base}_patron_grille.png"))
-
-        if dlg.chk_json.isChecked():
-            grid = self._build_grid(nb, sz)
-            with open(os.path.join(folder, f"{base}_patron.json"),
-                      "w", encoding="utf-8") as f:
-                json.dump({"couleurs": grid, "largeur": nb,
-                           "hauteur": len(grid), "taille": sz}, f, indent=2)
-
-        QMessageBox.information(self, "Export", f"Patron exporté dans :\n{folder}")
 
     def _tool_publier(self):
         if not self._require_image():
@@ -591,16 +727,14 @@ class MainWindow(QMainWindow):
         if not meta["titre"]:
             QMessageBox.warning(self, "Erreur", "Le titre est obligatoire.")
             return
-        if not meta["pseudo"] or not meta["password"]:
-            QMessageBox.warning(self, "Erreur", "Identifiants pixknit manquants.")
-            return
 
         nb   = self._slider_px.value()
         sz   = self._slider_sz.value()
         grid = self._build_grid(nb, sz)
         ok, msg = publier_patron({
-            **meta, "couleurs": grid,
-            "largeur": nb, "hauteur": len(grid), "taille": sz,
+            **meta,
+            "username": self.username,
+            "couleurs": grid,
         })
         if ok:
             QMessageBox.information(self, "Publié !", msg)
@@ -655,6 +789,11 @@ class MainWindow(QMainWindow):
 def main():
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
+
+    qss_path = os.path.join(os.path.dirname(__file__), "style.qss")
+    if os.path.exists(qss_path):
+        with open(qss_path, "r", encoding="utf-8") as f:
+            app.setStyleSheet(f.read())
 
     _windows: list = []
 

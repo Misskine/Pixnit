@@ -6,7 +6,10 @@ from PyQt6.QtWidgets import (
     QPushButton, QLabel, QFileDialog, QMessageBox, QDialogButtonBox
 )
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QIcon
 from db import login as db_login, register as db_register, set_profile_pic
+
+_ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
 
 class AuthWindow(QDialog):
@@ -18,7 +21,10 @@ class AuthWindow(QDialog):
         self._mode        = "login"
         self._avatar_path = None
 
-        self.setWindowTitle("KNIT2CODE — Connexion")
+        self.setWindowTitle("Pixnit — Connexion")
+        logo = os.path.join(_ASSETS, "logo.svg")
+        if os.path.exists(logo):
+            self.setWindowIcon(QIcon(logo))
         self.setFixedWidth(320)
         self._build()
 
@@ -32,6 +38,11 @@ class AuthWindow(QDialog):
         self.inp_user = QLineEdit()
         self.inp_user.setPlaceholderText("Nom d'utilisateur")
         form.addRow("Identifiant :", self.inp_user)
+
+        self.inp_email = QLineEdit()
+        self.inp_email.setPlaceholderText("ton@email.com")
+        self._lbl_email = QLabel("Email :")
+        form.addRow(self._lbl_email, self.inp_email)
 
         self.inp_pass = QLineEdit()
         self.inp_pass.setEchoMode(QLineEdit.EchoMode.Password)
@@ -72,6 +83,8 @@ class AuthWindow(QDialog):
 
     def _appliquer_mode(self):
         en_inscription = self._mode == "register"
+        self.inp_email.setVisible(en_inscription)
+        self._lbl_email.setVisible(en_inscription)
         self.inp_confirm.setVisible(en_inscription)
         self._lbl_confirm.setVisible(en_inscription)
         self._btn_avatar.setVisible(en_inscription)
@@ -87,6 +100,7 @@ class AuthWindow(QDialog):
     def _toggle_mode(self):
         self._mode = "register" if self._mode == "login" else "login"
         self.inp_user.clear()
+        self.inp_email.clear()
         self.inp_pass.clear()
         self.inp_confirm.clear()
         self._avatar_path = None
@@ -118,11 +132,15 @@ class AuthWindow(QDialog):
                 QMessageBox.critical(self, "Erreur de connexion", msg)
 
         else:  # inscription
+            email = self.inp_email.text().strip()
+            if not email:
+                QMessageBox.warning(self, "Email requis", "Renseigne ton email.")
+                return
             if password != self.inp_confirm.text():
                 QMessageBox.critical(self, "Erreur",
                                      "Les mots de passe ne correspondent pas.")
                 return
-            ok, msg = db_register(username, password)
+            ok, msg = db_register(username, password, email)
             if ok:
                 if self._avatar_path:
                     try:
